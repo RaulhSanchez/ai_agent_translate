@@ -1,64 +1,49 @@
-import subprocess
-from langchain_ollama import OllamaLLM
+# file.py
 
-# Inicializamos el modelo LLM (Mistral)
-llm = OllamaLLM(model="mistral")
+def process_orders(orders, tax_rate=0.21, discount_threshold=100):
+    """
+    Procesa una lista de órdenes de compra y devuelve un resumen.
 
-def get_pr_diff(target_branch="master"):
-    """
-    Obtiene los cambios que se introducirían al hacer un PR hacia la rama 'target_branch'.
-    
-    - Detecta la rama actual.
-    - Ejecuta 'git diff' entre la rama actual y 'target_branch'.
-    - Devuelve los cambios como texto.
-    """
-    try:
-        # Obtener el nombre de la rama actual
-        current_branch_result = subprocess.run(
-            ["git", "rev-parse", "--abbrev-ref", "HEAD"],
-            capture_output=True, text=True, check=True
-        )
-        current_branch = current_branch_result.stdout.strip()
-        
-        if current_branch == target_branch:
-            return "Estás en la rama destino, no hay PR que analizar."
-        
-        # Obtener el diff respecto a la rama target
-        diff_result = subprocess.run(
-            ["git", "diff", f"{target_branch}..{current_branch}"],
-            capture_output=True, text=True, check=True
-        )
-        diff_text = diff_result.stdout.strip()
-        
-        if not diff_text:
-            return "No se detectaron cambios respecto a la rama destino."
-        
-        return diff_text
-    except subprocess.CalledProcessError as e:
-        return f"Error ejecutando git: {e}"
+    Parámetros:
+    - orders: lista de diccionarios con keys 'item', 'quantity' y 'price'
+    - tax_rate: porcentaje de impuestos aplicado a cada orden
+    - discount_threshold: importe mínimo para aplicar un descuento del 10%
 
+    Retorna:
+    - dict con keys 'total_before_tax', 'total_tax', 'total_discount', 'total_final'
+    """
+    if not isinstance(orders, list):
+        raise ValueError("Orders debe ser una lista de diccionarios")
 
-def translate_diff_to_human(diff_text):
-    """
-    Traduce un diff de código a un lenguaje comprensible para humanos no técnicos.
-    
-    - Resume qué cambios se hicieron.
-    - Explica el propósito sin tecnicismos innecesarios.
-    - Limita el tamaño para no saturar el modelo si el diff es muy grande.
-    """
-    if not diff_text or "No se detectaron cambios" in diff_text:
-        return "No hay cambios que explicar en esta PR."
-    
-    # Limitar el texto por si es muy largo
-    diff_excerpt = diff_text[:4000]
-    
-    prompt = f"""
-    Eres un asistente que traduce cambios de código a lenguaje humano.
-    Resume los cambios y explica qué se hizo y por qué, evitando tecnicismos.
-    
-    Cambios:
-    {diff_excerpt}
-    """
-    
-    human_readable = llm.invoke(prompt)
-    return human_readable
+    total_before_tax = 0
+    total_tax = 0
+    total_discount = 0
+
+    for order in orders:
+        try:
+            subtotal = order['quantity'] * order['price']
+        except KeyError:
+            print(f"Orden inválida: {order}")
+            continue
+
+        # Aplicar descuento si aplica
+        discount = 0
+        if subtotal >= discount_threshold:
+            discount = subtotal * 0.1
+        total_discount += discount
+
+        subtotal_after_discount = subtotal - discount
+        tax = subtotal_after_discount * tax_rate
+        total_before_tax += subtotal_after_discount
+        total_tax += tax
+
+    total_final = total_before_tax + total_tax
+
+    summary = {
+        'total_before_tax': round(total_before_tax, 2),
+        'total_tax': round(total_tax, 2),
+        'total_discount': round(total_discount, 2),
+        'total_final': round(total_final, 2)
+    }
+
+    return summary
