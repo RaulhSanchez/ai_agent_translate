@@ -35,6 +35,11 @@ def process_orders(orders, tax_rate=0.21, discount_threshold=100):
             print(f"Orden inválida: {order}")
             continue
 
+        # ⚠️ Nuevo control: evitar valores negativos
+        if order['quantity'] < 0 or order['price'] < 0:
+            print(f"⚠️ Orden con valores negativos ignorada: {order}")
+            continue
+
         # Aplicar descuento si aplica
         discount = 0
         if subtotal >= discount_threshold:
