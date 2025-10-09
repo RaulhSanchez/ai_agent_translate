@@ -2,9 +2,9 @@ import subprocess
 from langchain_ollama import OllamaLLM
 
 # Inicializamos el modelo LLM (Mistral)
-llm = OllamaLLM(model="mistral")
+llm = OllamaLLM(model="qwen2.5-coder")
 
-def get_pr_diff(target_branch="main"):
+def get_pr_diff(target_branch="master"):
     """
     Obtiene los cambios que se introducirían al hacer un PR hacia la rama 'target_branch'.
     
