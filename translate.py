@@ -13,7 +13,6 @@ def get_pr_diff(target_branch="master"):
     - Devuelve los cambios como texto.
     """
     try:
-        # Obtener el nombre de la rama actual
         current_branch_result = subprocess.run(
             ["git", "rev-parse", "--abbrev-ref", "HEAD"],
             capture_output=True, text=True, check=True
@@ -23,17 +22,22 @@ def get_pr_diff(target_branch="master"):
         if current_branch == target_branch:
             return "Estás en la rama destino, no hay PR que analizar."
         
-        # Obtener el diff respecto a la rama target
         diff_result = subprocess.run(
             ["git", "diff", f"{target_branch}..{current_branch}"],
             capture_output=True, text=True, check=True
         )
         diff_text = diff_result.stdout.strip()
         
-        if not diff_text:
-            return "No se detectaron cambios respecto a la rama destino."
+        # ✅ Filtrar archivos binarios y __pycache__
+        filtered_diff = "\n".join(
+            line for line in diff_text.splitlines()
+            if not any(skip in line for skip in ["__pycache__", "Binary files"])
+        )
         
-        return diff_text
+        if not filtered_diff.strip():
+            return "No se detectaron cambios relevantes en el código fuente."
+        
+        return filtered_diff
     except subprocess.CalledProcessError as e:
         return f"Error ejecutando git: {e}"
 
@@ -44,19 +48,24 @@ def translate_diff_to_human(diff_text):
     
     - Resume qué cambios se hicieron.
     - Explica el propósito sin tecnicismos innecesarios.
-    - Limita el tamaño para no saturar el modelo si el diff es muy grande.
+    - Se centra únicamente en el cambio más reciente en el código fuente.
     """
     if not diff_text or "No se detectaron cambios" in diff_text:
         return "No hay cambios que explicar en esta PR."
     
-    # Limitar el texto por si es muy largo
-    diff_excerpt = diff_text[:4000]
-    
+    diff_excerpt = diff_text[:4000]  # límite de seguridad
+
     prompt = f"""
-    Eres un asistente que traduce cambios de código a lenguaje humano.
-    Resume los cambios y explica qué se hizo y por qué, evitando tecnicismos.
-    
-    Cambios:
+    Eres un revisor técnico que traduce cambios de código a un lenguaje comprensible
+    para una persona que debe aprobar la subida del código (pull request).
+
+    Analiza los cambios de código a continuación y genera una explicación clara y breve:
+    - Qué se ha cambiado exactamente.
+    - Qué efecto tiene en el funcionamiento del código.
+    - Por qué puede haberse hecho este cambio (si se puede inferir).
+    - Evita tecnicismos y no menciones archivos binarios ni metadatos de Git.
+
+    Cambios detectados:
     {diff_excerpt}
     """
     
