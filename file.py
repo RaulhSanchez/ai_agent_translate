@@ -15,6 +15,15 @@ def process_orders(orders, tax_rate=0.21, discount_threshold=100):
     if not isinstance(orders, list):
         raise ValueError("Orders debe ser una lista de diccionarios")
 
+    # ✅ Nuevo control: manejar lista vacía
+    if not orders:
+        return {
+            'total_before_tax': 0,
+            'total_tax': 0,
+            'total_discount': 0,
+            'total_final': 0
+        }
+
     total_before_tax = 0
     total_tax = 0
     total_discount = 0
