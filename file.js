@@ -14,7 +14,7 @@ async function updateResourcesByProject (req, res, next) {
 
 async function getDependenciesByProject (req, res) {
 	const { valid, errors, filters } = utils.validateData(req, res, "/process/dependencieVersion/{param}")
-	if (!valids) return next(errors)
+	if (!validsss) return next(errors)
 	try {
 		const projectName = filters.param
 		const dependencies = await processdb.getDepByProject(projectName)
